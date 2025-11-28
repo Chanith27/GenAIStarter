@@ -95,76 +95,160 @@ namespace GenAIStarter
     /// </summary>
     public class TravelingSupportAgent
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
-            // TODO: Implement the traveling support agent here
-            // Follow the assessment requirements above
-            
-            Console.WriteLine("=== Traveling Support Agent Assessment ===");
-            Console.WriteLine("Welcome to your Travel Assistant implementation task!");
-            Console.WriteLine("\nPlease implement the traveling support agent according to the assessment requirements.");
-            Console.WriteLine("Check the comments above for detailed instructions.");
-            Console.WriteLine("\nFeatures to implement:");
-            Console.WriteLine("- Multi-turn conversation with memory");
-            Console.WriteLine("- Travel planning and itinerary assistance");
-            Console.WriteLine("- Destination recommendations");
-            Console.WriteLine("- Booking guidance and support");
-            Console.WriteLine("- Cultural information and tips");
-            Console.WriteLine("- Travel documentation help");
-            Console.WriteLine("- Emergency assistance");
-            Console.WriteLine("- Weather and packing advice");
-            Console.WriteLine("\nType 'exit' to quit when implemented.");
-            
-            // IMPLEMENTATION AREA - Add your code below this line
-            // =====================================================
-            
+            // Display welcome message
+            DisplayWelcomeMessage();
+
             // Step 1: Load environment variables from .env file
-            // Hint: Look at other examples for the LoadEnvFile() method
-            
+            LoadEnvFile();
+
             // Step 2: Get API configuration
-            // var token = Environment.GetEnvironmentVariable("API_TOKEN");
-            // var endpointUrl = Environment.GetEnvironmentVariable("API_ENDPOINT");
+            var token = Environment.GetEnvironmentVariable("API_TOKEN");
+            var endpointUrl = Environment.GetEnvironmentVariable("API_ENDPOINT");
             
             // Step 3: Validate environment variables and show helpful errors
-            
-            // Step 4: Initialize the Azure AI client
-            // var endpoint = new Uri(endpointUrl);
-            // var client = new ChatCompletionsClient(endpoint, new AzureKeyCredential(token));
-            // var model = "gpt-4o";
-            
-            // Step 5: Create specialized system message for travel assistance
-            // var messages = new List<ChatRequestMessage>
-            // {
-            //     new ChatRequestSystemMessage(@"You are an expert travel support agent...")
-            // };
-            
-            // Step 6: Implement the conversation loop
-            // while (true)
-            // {
-            //     // Get user input
-            //     // Add user message to conversation history
-            //     // Send request to AI model
-            //     // Display response
-            //     // Add assistant response to conversation history
-            //     // Handle exit condition
-            // }
-            
-            // Step 7: Add error handling with try-catch blocks
-            
-            Console.WriteLine("\n⚠️  Assessment not yet implemented!");
-            Console.WriteLine("Please complete the implementation according to the requirements above.");
-            Console.WriteLine("\nPress any key to exit...");
-            Console.ReadKey();
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                Console.Error.WriteLine("Error: API_TOKEN not found!");
+                Console.WriteLine("Please create a .env file with your API configuration:");
+                Console.WriteLine("1. Copy .env.example to .env");
+                Console.WriteLine("2. Add your API token and endpoint to the .env file");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(endpointUrl))
+            {
+                Console.Error.WriteLine("Error: API_ENDPOINT not found!");
+                Console.WriteLine("Please add API_ENDPOINT to your .env file");
+                return;
+            }
+
+            try
+            {
+                // Step 4: Initialize the Azure AI client
+                var endpoint = new Uri(endpointUrl);
+                var client = new ChatCompletionsClient(endpoint, new AzureKeyCredential(token));
+                var model = "gpt-4o";
+
+                // Step 5: Create specialized system message for travel assistance
+                var messages = new List<ChatRequestMessage>
+                {
+                    new ChatRequestSystemMessage(@"You are an expert travel support agent with extensive knowledge in:
+- Trip planning and itinerary creation for various destinations worldwide
+- Destination recommendations based on preferences, budget, and travel style
+- Booking guidance for flights, hotels, activities, and transportation
+- Cultural information, local customs, and etiquette advice
+- Travel documentation requirements including visas, passports, and permits
+- Weather patterns and packing suggestions for different seasons and locations
+- Emergency assistance and problem-solving for travel issues
+- Support for all travel styles: budget, luxury, adventure, family, solo, group, etc.
+
+Provide helpful, accurate, and friendly travel advice. Ask clarifying questions when needed to give personalized recommendations.
+Be empathetic when handling travel problems or emergencies. Keep your responses informative but conversational.")
+                };
+
+                Console.WriteLine("Your personal travel assistant is ready to help!\n");
+                Console.WriteLine("Ask me about destinations, itineraries, bookings, travel tips, and more.");
+                Console.WriteLine("Type 'exit' to quit\n");
+
+                // Step 6: Implement the conversation loop
+                while (true)
+                {
+                    Console.Write("You: ");
+                    var input = Console.ReadLine();
+
+                    // Handle exit condition
+                    if (string.IsNullOrEmpty(input) || input.Trim().ToLower() == "exit")
+                    {
+                        Console.WriteLine("\n✈️  Safe travels! Thank you for using the Travel Support Agent.");
+                        Console.WriteLine("Have a wonderful journey!");
+                        break;
+                    }
+
+                    // Add user message to conversation history
+                    messages.Add(new ChatRequestUserMessage(input));
+
+                    // Send request to AI model
+                    var requestOptions = new ChatCompletionsOptions { Model = model };
+                    foreach (var msg in messages)
+                        requestOptions.Messages.Add(msg);
+
+                    // Get AI response
+                    var response = await client.CompleteAsync(requestOptions);
+                    var reply = response.Value.Content;
+                    
+                    // Display response
+                    Console.WriteLine($"\n🌍 Travel Agent: {reply}\n");
+                    Console.WriteLine(new string('=', 80));
+                    
+                    // Add assistant response to conversation history
+                    messages.Add(new ChatRequestAssistantMessage(reply));
+                }
+            }
+            catch (RequestFailedException ex)
+            {
+                Console.Error.WriteLine($"\n❌ API Error: {ex.Message}");
+                Console.WriteLine("Please check your API token and endpoint configuration.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"\n❌ Unexpected Error: {ex.Message}");
+                Console.WriteLine("Please try again or contact support if the problem persists.");
+            }
+            finally
+            {
+                Console.WriteLine("\nPress any key to exit...");
+                Console.ReadKey();
+            }
         }
         
-        // TODO: Add helper methods as needed
-        // Example: LoadEnvFile(), DisplayWelcomeMessage(), etc.
+        /// <summary>
+        /// Displays the welcome message and features of the Travel Support Agent
+        /// </summary>
+        private static void DisplayWelcomeMessage()
+        {
+            Console.WriteLine("╔════════════════════════════════════════════════════════════════════════════╗");
+            Console.WriteLine("║          🌎  TRAVELING SUPPORT AGENT - Your AI Travel Companion  ✈️        ║");
+            Console.WriteLine("╚════════════════════════════════════════════════════════════════════════════╝");
+            Console.WriteLine();
+            Console.WriteLine("Welcome! I'm here to help you with all your travel needs:");
+            Console.WriteLine();
+            Console.WriteLine("  ✓ Trip Planning & Itineraries      ✓ Destination Recommendations");
+            Console.WriteLine("  ✓ Booking Guidance & Tips          ✓ Cultural Information & Customs");
+            Console.WriteLine("  ✓ Travel Documentation Help        ✓ Weather & Packing Advice");
+            Console.WriteLine("  ✓ Emergency Assistance             ✓ Budget to Luxury Travel Support");
+            Console.WriteLine();
+            Console.WriteLine(new string('─', 80));
+            Console.WriteLine();
+        }
         
-        // Helper method suggestion - implement this:
-        // private static void LoadEnvFile()
-        // {
-        //     // Load environment variables from .env file
-        //     // Look at other examples for reference
-        // }
+        /// <summary>
+        /// Loads environment variables from the .env file
+        /// </summary>
+        private static void LoadEnvFile()
+        {
+            try
+            {
+                if (File.Exists(".env"))
+                {
+                    foreach (var line in File.ReadAllLines(".env"))
+                    {
+                        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
+                            continue;
+
+                        var parts = line.Split('=', 2);
+                        if (parts.Length == 2)
+                        {
+                            Environment.SetEnvironmentVariable(parts[0].Trim(), parts[1].Trim());
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Could not load .env file: {ex.Message}");
+            }
+        }
     }
 }
